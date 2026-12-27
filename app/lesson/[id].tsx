@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton } from '@/components/ui/AppButton';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { completeLesson, fetchLessonDetail } from '@/lib/learningApi';
 import { speakMandarin } from '@/lib/speech';
@@ -52,6 +53,10 @@ export default function LessonDetailScreen() {
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
+  }
+
+  if (q.isError) {
+    return <ErrorState onRetry={() => { q.refetch(); }} />;
   }
 
   const data = q.data;

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { fetchSrsQueue, submitSrsReview } from '@/lib/learningApi';
 import { speakMandarin } from '@/lib/speech';
@@ -37,6 +38,9 @@ export default function ReviewScreen() {
       queryClient.invalidateQueries({ queryKey: ['progress-summary'] });
       queryClient.invalidateQueries({ queryKey: ['gamification-me'] });
     },
+    onError: () => {
+      Alert.alert('Gagal', 'Tidak dapat menyimpan hasil review. Periksa koneksi Anda.');
+    },
   });
 
   if (q.isLoading) {
@@ -45,6 +49,10 @@ export default function ReviewScreen() {
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
+  }
+
+  if (q.isError) {
+    return <ErrorState onRetry={() => { q.refetch(); }} />;
   }
 
   const cards = q.data || [];

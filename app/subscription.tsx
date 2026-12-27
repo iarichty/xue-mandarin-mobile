@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { AppButton } from '@/components/ui/AppButton';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { MobileConfig } from '@/config/env';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { api } from '@/lib/api';
@@ -103,6 +104,17 @@ export default function SubscriptionScreen() {
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
+    );
+  }
+
+  if (meQ.isError || plansQ.isError) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          meQ.refetch();
+          plansQ.refetch();
+        }}
+      />
     );
   }
 

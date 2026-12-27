@@ -1,5 +1,5 @@
 const rawApiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:5000/api';
-const rawWebUrl = process.env.EXPO_PUBLIC_WEB_URL || 'https://xue-mandarin.app';
+const rawWebUrl = process.env.EXPO_PUBLIC_WEB_URL || 'https://xuemandarin.pages.dev';
 
 export const MobileConfig = {
   apiUrl: rawApiUrl.replace(/\/+$/, ''),

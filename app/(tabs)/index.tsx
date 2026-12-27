@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemePalette } from '@/hooks/useThemePalette';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { fetchGamificationMe, fetchProgressSummary } from '@/lib/learningApi';
 import type { RootState } from '@/store';
@@ -29,6 +30,10 @@ export default function DashboardScreen() {
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
+  }
+
+  if (summaryQ.isError || gamQ.isError) {
+    return <ErrorState onRetry={onRefresh} />;
   }
 
   const gam = gamQ.data;

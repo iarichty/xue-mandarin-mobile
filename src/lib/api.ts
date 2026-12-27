@@ -51,15 +51,19 @@ export async function refreshMobileSession() {
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
         const code = err.response?.data?.code;
-        if (!err.response) {
+        if (!err.response || status === 429 || (status && status >= 500)) {
+          // Transient network/rate-limit/cold-start error — keep stored refresh token.
           return { accessToken: null, reason: 'NETWORK' as const };
         }
-        await clearRefreshToken();
-        setAccessToken(null);
-        if (status === 401 && code === 'SESSION_REVOKED') {
-          return { accessToken: null, reason: 'SESSION_REVOKED' as const };
+        if (status === 401 || status === 403) {
+          await clearRefreshToken();
+          setAccessToken(null);
+          if (status === 401 && code === 'SESSION_REVOKED') {
+            return { accessToken: null, reason: 'SESSION_REVOKED' as const };
+          }
+          return { accessToken: null, reason: 'EXPIRED' as const };
         }
-        return { accessToken: null, reason: 'EXPIRED' as const };
+        return { accessToken: null, reason: 'NETWORK' as const };
       }
       return { accessToken: null, reason: 'NETWORK' as const };
     } finally {

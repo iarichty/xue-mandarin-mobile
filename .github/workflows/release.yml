@@ -34,8 +34,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          ls -la "${ANDROID_HOME}/platform-tools"
+          ls -la "${ANDROID_HOME}/platforms"
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
@@ -45,14 +48,34 @@ jobs:
 
       - name: Write .env
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://backend-xue-mandarin.vercel.app/api' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://xuemandarin.pages.dev/api' }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://xuemandarin.pages.dev' }}
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '' }}
         run: |
           echo "EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL" > .env
+          echo "EXPO_PUBLIC_WEB_URL=$EXPO_PUBLIC_WEB_URL" >> .env
           echo "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" >> .env
 
       - name: Expo Prebuild (Android)
         run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Configure optional release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+            echo "MYAPP_UPLOAD_STORE_FILE=release.keystore" >> android/gradle.properties
+            echo "MYAPP_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> android/gradle.properties
+            echo "MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASS" >> android/gradle.properties
+            echo "MYAPP_UPLOAD_KEY_PASSWORD=${KEY_PASS:-$KEYSTORE_PASS}" >> android/gradle.properties
+            echo "Release keystore configured."
+          else
+            echo "No release keystore secrets set — using default Expo debug keystore for APK."
+          fi
 
       - name: Build APK (release)
         working-directory: android

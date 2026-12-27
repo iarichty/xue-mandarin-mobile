@@ -50,6 +50,7 @@ function AuthGate() {
     bootstrap();
 
     const unsub = onSessionLost((reason) => {
+      queryClient.clear();
       dispatch(
         clearSession(
           reason === 'SESSION_REVOKED'
@@ -82,6 +83,7 @@ function AuthGate() {
     if (status === 'authenticated' && inAuthGroup) {
       router.replace('/(tabs)');
     } else if (status === 'unauthenticated' && !inAuthGroup) {
+      queryClient.clear();
       router.replace('/(auth)/sign-in');
     }
   }, [status, segments, router]);

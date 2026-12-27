@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemePalette } from '@/hooks/useThemePalette';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { fetchLevels } from '@/lib/learningApi';
 
@@ -18,6 +19,10 @@ export default function LearnScreen() {
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
+  }
+
+  if (q.isError) {
+    return <ErrorState onRetry={() => { q.refetch(); }} />;
   }
 
   return (

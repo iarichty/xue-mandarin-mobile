@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemePalette } from '@/hooks/useThemePalette';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { fetchLessonsByLevel } from '@/lib/learningApi';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -29,6 +30,10 @@ export default function LevelLessonsScreen() {
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
+  }
+
+  if (q.isError) {
+    return <ErrorState onRetry={() => { q.refetch(); }} />;
   }
 
   return (

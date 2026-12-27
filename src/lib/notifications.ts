@@ -36,9 +36,11 @@ export async function getExpoPushToken(): Promise<string | null> {
 
   const projectId =
     Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  const tokenRes = await Notifications.getExpoPushTokenAsync(
-    projectId ? { projectId } : undefined
-  );
+  if (!projectId) {
+    // Standalone prebuild APK without EAS projectId configured would throw inside getExpoPushTokenAsync.
+    return null;
+  }
+  const tokenRes = await Notifications.getExpoPushTokenAsync({ projectId });
   return tokenRes.data || null;
 }
 

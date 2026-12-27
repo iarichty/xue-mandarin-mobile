@@ -10,10 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
+import { AppButton } from '@/components/ui/AppButton';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { api } from '@/lib/api';
 import { speakMandarin } from '@/lib/speech';
@@ -36,6 +37,7 @@ interface ChatMessage {
 
 export default function TutorScreen() {
   const { colors } = useThemePalette();
+  const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -47,6 +49,7 @@ export default function TutorScreen() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsUpgrade, setNeedsUpgrade] = useState(false);
 
   const quotaQ = useQuery({
     queryKey: ['tutor-quota'],
@@ -60,6 +63,7 @@ export default function TutorScreen() {
     const text = input.trim();
     if (!text || sending) return;
     setError(null);
+    setNeedsUpgrade(false);
     setInput('');
 
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text };
@@ -90,7 +94,10 @@ export default function TutorScreen() {
       if (data.speakZh) speakMandarin(data.speakZh);
       quotaQ.refetch();
     } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
       const msg = axios.isAxiosError(err) ? err.response?.data?.message : null;
+      if (status === 402) setNeedsUpgrade(true);
+      setInput(text);
       setError(msg || 'Gagal mengirim pesan ke tutor.');
     } finally {
       setSending(false);
@@ -143,8 +150,11 @@ export default function TutorScreen() {
             );
           })}
           {error && (
-            <View style={[styles.errorBox, { borderColor: colors.danger, backgroundColor: colors.surface }]}>
+            <View style={[styles.errorBox, { borderColor: colors.danger, backgroundColor: colors.surface, gap: 10 }]}>
               <Text style={{ color: colors.danger, fontSize: 13 }}>{error}</Text>
+              {needsUpgrade && (
+                <AppButton label="Upgrade Plus" onPress={() => router.push('/subscription')} />
+              )}
             </View>
           )}
         </ScrollView>
