@@ -14,8 +14,10 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function getExpoPushToken(): Promise<string | null> {
-  if (!Device.isDevice) return null;
+export type PushRegisterResult = 'ok' | 'not_device' | 'permission_denied' | 'no_project_id';
+
+export async function getExpoPushTokenWithReason(): Promise<{ token: string | null; reason: PushRegisterResult }> {
+  if (!Device.isDevice) return { token: null, reason: 'not_device' };
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -32,30 +34,30 @@ export async function getExpoPushToken(): Promise<string | null> {
     const requested = await Notifications.requestPermissionsAsync();
     finalStatus = requested.status;
   }
-  if (finalStatus !== 'granted') return null;
+  if (finalStatus !== 'granted') return { token: null, reason: 'permission_denied' };
 
   const projectId =
     Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   if (!projectId) {
     // Standalone prebuild APK without EAS projectId configured would throw inside getExpoPushTokenAsync.
-    return null;
+    return { token: null, reason: 'no_project_id' };
   }
   const tokenRes = await Notifications.getExpoPushTokenAsync({ projectId });
-  return tokenRes.data || null;
+  return { token: tokenRes.data || null, reason: tokenRes.data ? 'ok' : 'no_project_id' };
 }
 
-export async function registerPushDevice(): Promise<boolean> {
-  const token = await getExpoPushToken();
-  if (!token) return false;
+export async function registerPushDevice(): Promise<PushRegisterResult> {
+  const { token, reason } = await getExpoPushTokenWithReason();
+  if (!token) return reason;
   await api.post('/push/device', {
     token,
     platform: Platform.OS === 'ios' ? 'ios' : 'android',
   });
-  return true;
+  return 'ok';
 }
 
 export async function unregisterPushDevice(): Promise<void> {
-  const token = await getExpoPushToken().catch(() => null);
+  const { token } = await getExpoPushTokenWithReason().catch(() => ({ token: null }));
   if (token) {
     await api.delete('/push/device', { data: { token } }).catch(() => {});
   }

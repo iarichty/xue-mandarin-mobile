@@ -19,22 +19,30 @@ export default function SignInScreen() {
   const notice = useSelector((s: RootState) => s.auth.notice);
 
   const [mode, setMode] = useState<AuthModeInfo | null>(null);
+  const [modeError, setModeError] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(false);
 
-  useEffect(() => {
+  const loadMode = () => {
+    setModeError(false);
     fetchAuthMode()
       .then(setMode)
       .catch(() => {
-        setMode({ authMode: 'hybrid', paymentProvider: 'iarty', iartySsoEnabled: true, localAuthEnabled: true });
+        setModeError(true);
+        // Match production default (iarty_sso) so cold-start failures don't expose disabled local form.
+        setMode({ authMode: 'iarty_sso', paymentProvider: 'iarty', iartySsoEnabled: true, localAuthEnabled: false });
       });
+  };
+
+  useEffect(() => {
+    loadMode();
   }, []);
 
-  const showLocal = mode ? mode.localAuthEnabled : true;
-  const showSso = mode ? mode.iartySsoEnabled : false;
+  const showLocal = mode ? mode.localAuthEnabled : false;
+  const showSso = mode ? mode.iartySsoEnabled : true;
 
   async function handleLogin() {
     setError(null);
@@ -89,12 +97,18 @@ export default function SignInScreen() {
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
             Masuk untuk melanjutkan progres HSK & SRS.
           </Text>
+          {modeError && (
+            <AppButton label="Muat Ulang Mode Login" variant="ghost" onPress={loadMode} />
+          )}
         </View>
 
         {(notice || error) && (
           <View style={[styles.banner, { backgroundColor: colors.surface, borderColor: colors.danger }]}>
             <Text style={[styles.bannerText, { color: colors.danger }]}>{error || notice}</Text>
-          </View>
+            {modeError && (
+            <AppButton label="Muat Ulang Mode Login" variant="ghost" onPress={loadMode} />
+          )}
+        </View>
         )}
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -129,6 +143,9 @@ export default function SignInScreen() {
               <AppButton label="Masuk" onPress={handleLogin} loading={loading} />
             </>
           )}
+          {modeError && (
+            <AppButton label="Muat Ulang Mode Login" variant="ghost" onPress={loadMode} />
+          )}
         </View>
 
         {showLocal && (
@@ -137,7 +154,10 @@ export default function SignInScreen() {
             <Link href="/(auth)/sign-up" style={[styles.link, { color: colors.primary }]}>
               Daftar
             </Link>
-          </View>
+            {modeError && (
+            <AppButton label="Muat Ulang Mode Login" variant="ghost" onPress={loadMode} />
+          )}
+        </View>
         )}
       </ScrollView>
     </KeyboardAvoidingView>

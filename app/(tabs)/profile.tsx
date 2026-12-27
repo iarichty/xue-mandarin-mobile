@@ -27,12 +27,15 @@ export default function ProfileScreen() {
     setPushBusy(true);
     try {
       if (next) {
-        const registered = await registerPushDevice();
-        if (!registered) {
-          Alert.alert(
-            'Izin Notifikasi Diperlukan',
-            'Aktifkan izin notifikasi di perangkat fisik Android untuk menerima pengingat.'
-          );
+        const result = await registerPushDevice();
+        if (result !== 'ok') {
+          const msg =
+            result === 'not_device'
+              ? 'Notifikasi push hanya berjalan di perangkat fisik Android.'
+              : result === 'no_project_id'
+              ? 'Build APK ini belum memiliki EAS Project ID untuk push notification.'
+              : 'Aktifkan izin notifikasi di pengaturan Android untuk menerima pengingat.';
+          Alert.alert('Notifikasi Belum Aktif', msg);
           return;
         }
       } else {

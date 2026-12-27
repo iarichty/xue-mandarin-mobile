@@ -1,4 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { MobileConfig } from '@/config/env';
 import type { ApiEnvelope, AuthModeInfo, AuthResponseData, User } from '@/types/auth';
 import { api, baseClient } from './api';
@@ -37,12 +38,13 @@ export async function loginWithIartySso(): Promise<AuthResponseData | null> {
   const result = await WebBrowser.openAuthSessionAsync(startUrl, MobileConfig.ssoCallbackUrl);
   if (result.type !== 'success' || !result.url) return null;
 
-  const parsed = new URL(result.url);
-  const error = parsed.searchParams.get('error');
-  if (error) {
-    throw new Error(`SSO gagal: ${error}`);
+  const parsed = Linking.parse(result.url);
+  const rawError = parsed.queryParams?.error;
+  if (rawError) {
+    throw new Error(`SSO gagal: ${String(rawError)}`);
   }
-  const code = parsed.searchParams.get('code');
+  const rawCode = parsed.queryParams?.code;
+  const code = typeof rawCode === 'string' ? rawCode.trim() : '';
   if (!code) {
     throw new Error('Kode autentikasi SSO tidak ditemukan.');
   }

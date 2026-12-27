@@ -24,7 +24,9 @@ export default function SignUpScreen() {
 
   async function handleRegister() {
     setError(null);
-    if (name.trim().length < 2 || !email.trim() || password.length < 8) {
+    const hasLetter = /[A-Za-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+    if (name.trim().length < 2 || !email.trim() || password.length < 8 || !hasLetter || !hasDigit) {
       setError('Isi nama (min 2 karakter), email valid, dan password (min 8 karakter, huruf+angka).');
       return;
     }
@@ -55,7 +57,7 @@ export default function SignUpScreen() {
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>Buat Akun</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            Mulai belajar Mandarin dari HSK 1 hingga HSK 6.
+            Mulai belajar Mandarin dari HSK 1 hingga HSK 9.
           </Text>
         </View>
 

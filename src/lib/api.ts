@@ -11,13 +11,13 @@ const mobileHeaders = {
 
 export const baseClient: AxiosInstance = axios.create({
   baseURL: MobileConfig.apiUrl,
-  timeout: 15000,
+  timeout: 22000,
   headers: mobileHeaders,
 });
 
 export const api: AxiosInstance = axios.create({
   baseURL: MobileConfig.apiUrl,
-  timeout: 15000,
+  timeout: 22000,
   headers: mobileHeaders,
 });
 
