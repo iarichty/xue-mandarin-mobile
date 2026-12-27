@@ -34,8 +34,10 @@ export default function LessonDetailScreen() {
       queryClient.invalidateQueries({ queryKey: ['gamification-me'] });
       queryClient.invalidateQueries({ queryKey: ['srs-queue'] });
       Alert.alert(
-        'Pelajaran Selesai!',
-        `Bagus! Kamu mendapat +${res?.xpGain ?? 50} XP. Kosakata sudah masuk ke antrian SRS.`,
+        res?.xpGain ? 'Pelajaran Selesai!' : 'Sudah Selesai',
+        res?.xpGain
+          ? `Bagus! Kamu mendapat +${res.xpGain} XP. Kosakata sudah masuk ke antrian SRS.`
+          : 'Pelajaran ini sudah pernah diselesaikan.',
         [{ text: 'Lanjut', onPress: () => router.back() }]
       );
     },
@@ -61,7 +63,7 @@ export default function LessonDetailScreen() {
     );
   }
 
-  const isCompleted = done || data.progress?.status === 'completed';
+  const isCompleted = done || data.status === 'completed';
 
   return (
     <>

@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { AppButton } from '@/components/ui/AppButton';
+import { MobileConfig } from '@/config/env';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { api } from '@/lib/api';
 import type { ApiEnvelope } from '@/types/auth';
@@ -56,12 +57,34 @@ export default function SubscriptionScreen() {
     setBusyCode(plan.code);
     try {
       const res = await api.post<
-        ApiEnvelope<{ orderId?: string; redirectUrl?: string; snapToken?: string }>
+        ApiEnvelope<{
+          provider?: 'iarty' | 'midtrans';
+          orderId?: string;
+          amount?: number;
+          redirectUrl?: string;
+          snapToken?: string;
+        }>
       >('/subscription/checkout', { planCode: plan.code });
       const data = res.data.data;
       if (data?.redirectUrl) {
         await WebBrowser.openBrowserAsync(data.redirectUrl);
         meQ.refetch();
+      } else if (data?.provider === 'iarty') {
+        Alert.alert(
+          'Transaksi QRIS Dibuat',
+          `Order ${data.orderId || ''} sebesar ${formatPrice(data.amount ?? plan.priceMonthly, plan.currency)}. Selesaikan pembayaran QRIS di halaman web.`,
+          [
+            { text: 'Nanti', style: 'cancel' },
+            {
+              text: 'Buka Web',
+              onPress: () => {
+                WebBrowser.openBrowserAsync(`${MobileConfig.webUrl}/pricing`).then(() => {
+                  meQ.refetch();
+                });
+              },
+            },
+          ]
+        );
       } else {
         Alert.alert(
           'Checkout Dibuat',

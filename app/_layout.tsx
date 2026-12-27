@@ -1,10 +1,12 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppButton } from '@/components/ui/AppButton';
 import { store, type AppDispatch, type RootState } from '@/store';
 import { clearSession, setSession } from '@/store/authSlice';
 import { refreshMobileSession } from '@/lib/api';
@@ -23,24 +25,29 @@ function AuthGate() {
   const segments = useSegments();
   const status = useSelector((s: RootState) => s.auth.status);
   const { colors, isDark } = useThemePalette();
+  const [networkBlocked, setNetworkBlocked] = useState(false);
+
+  const bootstrap = useCallback(async () => {
+    setNetworkBlocked(false);
+    const result = await refreshMobileSession();
+    if (result.accessToken && result.user) {
+      dispatch(setSession({ user: result.user, accessToken: result.accessToken }));
+    } else if (result.reason === 'NETWORK') {
+      // Keep stored refresh token intact on transient offline / cold-start errors.
+      setNetworkBlocked(true);
+    } else {
+      dispatch(
+        clearSession(
+          result.reason === 'SESSION_REVOKED'
+            ? 'Sesi Anda telah berakhir karena login di perangkat lain.'
+            : null
+        )
+      );
+    }
+  }, [dispatch]);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const result = await refreshMobileSession();
-      if (!active) return;
-      if (result.accessToken && result.user) {
-        dispatch(setSession({ user: result.user, accessToken: result.accessToken }));
-      } else {
-        dispatch(
-          clearSession(
-            result.reason === 'SESSION_REVOKED'
-              ? 'Sesi Anda telah berakhir karena login di perangkat lain.'
-              : null
-          )
-        );
-      }
-    })();
+    bootstrap();
 
     const unsub = onSessionLost((reason) => {
       dispatch(
@@ -54,11 +61,20 @@ function AuthGate() {
       );
     });
 
+    const notifSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const url = response.notification.request.content.data?.url;
+      if (typeof url === 'string' && url.includes('review')) {
+        router.push('/(tabs)/review');
+      } else {
+        router.push('/(tabs)');
+      }
+    });
+
     return () => {
-      active = false;
       unsub();
+      notifSub.remove();
     };
-  }, [dispatch]);
+  }, [bootstrap, dispatch, router]);
 
   useEffect(() => {
     if (status === 'bootstrapping') return;
@@ -71,6 +87,37 @@ function AuthGate() {
   }, [status, segments, router]);
 
   if (status === 'bootstrapping') {
+    if (networkBlocked) {
+      return (
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.bg,
+            padding: 24,
+            gap: 14,
+          }}
+        >
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>
+            Koneksi bermasalah
+          </Text>
+          <Text style={{ color: colors.textMuted, fontSize: 14, textAlign: 'center' }}>
+            Tidak dapat terhubung ke server. Periksa internet Anda lalu coba lagi.
+          </Text>
+          <AppButton label="Coba Lagi" onPress={bootstrap} />
+          <AppButton
+            label="Masuk Ulang"
+            variant="ghost"
+            onPress={() => {
+              setNetworkBlocked(false);
+              dispatch(clearSession(null));
+            }}
+          />
+        </View>
+      );
+    }
+
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
         <ActivityIndicator size="large" color={colors.primary} />

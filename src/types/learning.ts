@@ -94,7 +94,7 @@ export interface LessonDetail {
     content: unknown;
   };
   words: WordItem[];
-  progress: { status: string; score: number } | null;
+  status: 'not_started' | 'in_progress' | 'completed';
 }
 
 export interface SrsCardItem {

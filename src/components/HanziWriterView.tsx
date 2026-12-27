@@ -12,6 +12,7 @@ export function HanziWriterView({ character, size = 220 }: HanziWriterViewProps)
   const { colors, isDark } = useThemePalette();
   const webRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
   const [mode, setMode] = useState<'animate' | 'quiz'>('animate');
+  const initialModeRef = useRef(mode);
 
   const safeChar = character.trim().slice(0, 1) || '你';
 
@@ -56,11 +57,11 @@ export function HanziWriterView({ character, size = 220 }: HanziWriterViewProps)
         writer.animateCharacter();
       }
     }
-    runMode(${JSON.stringify(mode)});
+    runMode(${JSON.stringify(initialModeRef.current)});
   </script>
 </body>
 </html>`;
-  }, [safeChar, size, isDark, colors.surface, mode]);
+  }, [safeChar, size, isDark, colors.surface]);
 
   const sendMode = (next: 'animate' | 'quiz') => {
     setMode(next);

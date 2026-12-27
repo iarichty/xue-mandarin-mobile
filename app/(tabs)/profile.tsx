@@ -30,9 +30,10 @@ export default function ProfileScreen() {
         const registered = await registerPushDevice();
         if (!registered) {
           Alert.alert(
-            'Izin Notifikasi',
-            'Pastikan izin notifikasi aktif di perangkat fisik Android.'
+            'Izin Notifikasi Diperlukan',
+            'Aktifkan izin notifikasi di perangkat fisik Android untuk menerima pengingat.'
           );
+          return;
         }
       } else {
         await unregisterPushDevice();
